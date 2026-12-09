@@ -1,0 +1,12 @@
+mercado_lens:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5433') | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'bi') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'bi_password') }}"
+      dbname: "{{ env_var('DWH_DB', 'dwh') }}"
+      schema: staging
+      threads: 12

@@ -1,0 +1,176 @@
+name: mercado-lens
+
+x-pipeline-env: &pipeline-env
+  POSTGRES_USER: ${POSTGRES_USER:-bi}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bi_password}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  DWH_DB: dwh
+  ELASTICSEARCH_URL: http://elasticsearch:9200
+  REPLAY_START: ${REPLAY_START:-2017-01-01}
+  REPLAY_END: ${REPLAY_END:-2018-08-31}
+  REPLAY_INTERVAL_SECONDS: ${REPLAY_INTERVAL_SECONDS:-60}
+  OFFLINE: ${OFFLINE:-0}
+
+x-pipeline: &pipeline
+  build: ./pipeline
+  image: mercado-lens-pipeline:local
+  environment: *pipeline-env
+  volumes:
+    - ./data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+    elasticsearch:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bi_password}
+      POSTGRES_DB: postgres
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "work_mem=32MB", "-c", "max_connections=200"]
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # a dwh adatbázist az init szkript hozza létre utoljára: ha ez elérhető, minden kész
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d dwh && psql -U $$POSTGRES_USER -d dwh -c 'select 1 from dq.replay_log limit 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 1500m
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"       # helyi demó; élesben nem így lenne
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    deploy:
+      resources:
+        limits:
+          memory: 1200m
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TELEMETRY_OPTIN: "false"
+      NODE_OPTIONS: "--max-old-space-size=600"
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5601/api/status | grep -q '\"level\":\"available\"' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 40
+    deploy:
+      resources:
+        limits:
+          memory: 1000m
+    restart: unless-stopped
+
+  # Egyszer fut: betölti a mentett Kibana-objektumokat (data view, keresés, vizualizációk, dashboard).
+  kibana-init:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    depends_on:
+      kibana:
+        condition: service_healthy
+    volumes:
+      - ./kibana:/setup:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >
+        curl -fsS -X POST 'http://kibana:5601/api/saved_objects/_import?overwrite=true'
+        -H 'kbn-xsrf: true' --form file=@/setup/saved_objects.ndjson && echo && echo 'Kibana-objektumok betöltve.'
+    restart: "no"
+
+  dagster-webserver:
+    <<: *pipeline
+    command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "workspace.yaml"]
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3000/server_info', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  dagster-daemon:
+    <<: *pipeline
+    command: ["dagster-daemon", "run", "-w", "workspace.yaml"]
+
+  superset:
+    build: ./superset
+    image: mercado-lens-superset:local
+    environment: &superset-env
+      SUPERSET_CONFIG_PATH: /app/bootstrap/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-mercado-lens-local-demo-secret-key-change-me}
+      SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+      POSTGRES_USER: ${POSTGRES_USER:-bi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bi_password}
+      POSTGRES_HOST: postgres
+      SUPERSET_URL: http://superset:8088
+      KIBANA_PUBLIC_URL: http://localhost:5601
+    volumes:
+      - ./superset:/app/bootstrap:ro
+    command: ["/bin/bash", "/app/bootstrap/start.sh"]
+    ports:
+      - "8088:8088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8088/health || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 40
+    deploy:
+      resources:
+        limits:
+          memory: 1500m
+    restart: unless-stopped
+
+  # Egyszer fut: megvárja, amíg a pipeline létrehozza a mart/analysis táblákat, majd
+  # létrehozza az adatkapcsolatot, a dataseteket, a diagramokat és az 5 dashboardot.
+  superset-init:
+    image: mercado-lens-superset:local
+    environment: *superset-env
+    volumes:
+      - ./superset:/app/bootstrap:ro
+    command: ["python", "/app/bootstrap/bootstrap_dashboards.py"]
+    healthcheck:
+      disable: true
+    depends_on:
+      superset:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:
+  esdata:

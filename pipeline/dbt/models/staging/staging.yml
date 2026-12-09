@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: Tisztított rendelések; az invalid_reason kitöltött sorai a karanténba kerülnek.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+      - name: invalid_reason
+        description: Kevés hibás sor csak figyelmeztet (és karanténba kerül), sok megállítja a láncot.
+        data_tests:
+          - dbt_utils.expression_is_true:
+              expression: "is null"
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">1000"
+
+  - name: stg_order_items
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: invalid_reason
+        data_tests:
+          - dbt_utils.expression_is_true:
+              expression: "is null"
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">1000"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [order_id, order_item_id]
+
+  - name: stg_reviews
+    description: Deduplikált értékelések; a duplikált review_id és a felülírt értékelés jelölve.
+    columns:
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+              quote: false
+
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        data_tests: [not_null, unique]
+
+  - name: stg_sellers
+    columns:
+      - name: seller_id
+        data_tests: [not_null, unique]
+
+  - name: stg_products
+    columns:
+      - name: product_id
+        data_tests: [not_null, unique]
+      - name: category_en
+        data_tests: [not_null]
+
+  - name: stg_fx
+    columns:
+      - name: rate_date
+        data_tests: [not_null, unique]
+      - name: usd_brl_rate
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 1.5
+              max_value: 8
+
+  - name: stg_population_state
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [state, year]
+
+  - name: stg_population_city
+    columns:
+      - name: ibge_code
+        data_tests: [not_null, unique]
+
+seeds:
+  - name: states
+    columns:
+      - name: state
+        data_tests: [not_null, unique]
+  - name: city_overrides
+    description: Kézzel ellenőrzött városnév-illesztések (a 0,85–0,92 közötti gépi jelöltekből).
+    columns:
+      - name: ibge_code
+        data_tests:
+          - relationships:
+              to: ref('stg_population_city')
+              field: ibge_code

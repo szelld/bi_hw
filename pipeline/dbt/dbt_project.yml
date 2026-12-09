@@ -1,0 +1,47 @@
+name: mercado_lens
+version: "1.0.0"
+config-version: 2
+profile: mercado_lens
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  calendar_start: "2016-01-01"
+  calendar_end: "2018-12-31"
+
+models:
+  mercado_lens:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: mart
+    quarantine:
+      +materialized: table
+      +schema: quarantine
+    dq:
+      +materialized: table
+      +schema: dq
+
+seeds:
+  mercado_lens:
+    +schema: staging
+    states:
+      +column_types: {uf_code: text}
+    city_overrides:
+      +column_types: {ibge_code: text}
+
+# Második minőségi kapu: a hibás sorok a quarantine sémába mentődnek (adatminőség-dashboard).
+data_tests:
+  mercado_lens:
+    +store_failures: true
+    +schema: quarantine

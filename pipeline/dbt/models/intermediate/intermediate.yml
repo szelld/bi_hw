@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: int_city_resolved
+    description: Entitásfeloldás – névváltozat -> hivatalos település (gépi illesztés + kézi felülírás).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [state, city_norm]
+    columns:
+      - name: ibge_code
+        data_tests:
+          - relationships:
+              to: ref('stg_population_city')
+              field: ibge_code
+
+  - name: int_zip_golden
+    description: Golden record irányítószám-előtagonként (település + medián koordináta, PostGIS pont).
+    columns:
+      - name: zip_prefix
+        data_tests: [not_null, unique]
+      - name: lat
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: -34.0, max_value: 5.5}
+      - name: lng
+        data_tests:
+          - dbt_utils.accepted_range: {min_value: -74.5, max_value: -32.0}
+
+  - name: int_customer_versions
+    columns:
+      - name: customer_id
+        data_tests: [not_null, unique]
+
+  - name: int_fx_daily
+    description: Napi árfolyam előre töltéssel; minden napra van érték.
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+      - name: usd_brl_rate
+        data_tests: [not_null]

@@ -1,0 +1,31 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Nyers réteg – a napi szeletek (dlt merge), a referenciatáblák és az API-adatok.
+    schema: "{{ env_var('RAW_SCHEMA', 'raw') }}"
+    tables:
+      - name: replay_state
+        description: Egyetlen sor – a visszajátszás "mai napja" (a legutóbb betöltött partíció).
+      - name: orders
+        description: Rendelések as-of állapotban; ugyanaz a rendelés több napon is megérkezik, egyre frissebben.
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: customers
+      - name: leads
+      - name: closed_deals
+      - name: products
+      - name: sellers
+      - name: category_translation
+      - name: geolocation
+      - name: fx_usd_brl
+        description: BCB SGS 1 – napi USD/BRL árfolyam (csak munkanapokra).
+      - name: ipca
+        description: BCB SGS 433 – havi infláció (%).
+      - name: ibge_population_state
+      - name: ibge_population_city
+      - name: ibge_gdp_state
+      - name: holidays
+      - name: city_resolution
+        description: Az entitásfeloldás (rapidfuzz) kimenete névváltozatonként.

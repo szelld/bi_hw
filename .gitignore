@@ -1,0 +1,14 @@
+.env
+data/kaggle/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+pipeline/dbt/target/
+pipeline/dbt/dbt_packages/
+pipeline/dbt/logs/
+pipeline/dbt/.user.yml
+~$*
+.dlt/
+.claude/

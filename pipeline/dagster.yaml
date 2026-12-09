@@ -1,0 +1,22 @@
+storage:
+  postgres:
+    postgres_db:
+      username:
+        env: POSTGRES_USER
+      password:
+        env: POSTGRES_PASSWORD
+      hostname:
+        env: POSTGRES_HOST
+      db_name: dagster
+      port: 5432
+
+# Egyszerre egy futás: a napok sorrendje nem borulhat fel (inkrementális betöltés).
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 1
+    dequeue_interval_seconds: 1
+
+telemetry:
+  enabled: false

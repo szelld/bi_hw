@@ -1,0 +1,141 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+
+  - name: dim_geography
+    description: Település -> állam -> régió hierarchia népességgel és GDP-vel.
+    columns:
+      - name: geography_key
+        data_tests: [not_null, unique]
+
+  - name: dim_customer
+    description: SCD2 vevő-dimenzió (lakóhely-verziók).
+    columns:
+      - name: customer_key
+        data_tests: [not_null, unique]
+      - name: geography_key
+        data_tests:
+          - relationships:
+              to: ref('dim_geography')
+              field: geography_key
+
+  - name: dim_seller
+    columns:
+      - name: seller_key
+        data_tests: [not_null, unique]
+      - name: geography_key
+        data_tests:
+          - relationships:
+              to: ref('dim_geography')
+              field: geography_key
+
+  - name: dim_product
+    columns:
+      - name: product_key
+        data_tests: [not_null, unique]
+
+  - name: fact_order
+    description: Egy rendelés; a késve érkező kiszállítás és értékelés frissíti.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: customer_key
+        data_tests:
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: customer_geography_key
+        data_tests:
+          - relationships:
+              to: ref('dim_geography')
+              field: geography_key
+      - name: purchase_date
+        data_tests:
+          - relationships:
+              to: ref('dim_date')
+              field: date_day
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+              quote: false
+
+  - name: fact_order_item
+    columns:
+      - name: order_item_key
+        data_tests: [not_null, unique]
+      - name: seller_key
+        data_tests:
+          - relationships:
+              to: ref('dim_seller')
+              field: seller_key
+      - name: product_key
+        data_tests:
+          - relationships:
+              to: ref('dim_product')
+              field: product_key
+      - name: order_id
+        data_tests:
+          - relationships:
+              to: ref('fact_order')
+              field: order_id
+      - name: price_brl
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              inclusive: false
+      - name: distance_km
+        description: A vevő és az eladó golden koordinátái közti távolság; kevés hiány megengedett.
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">3000"
+
+  - name: fact_review
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: review_id
+        data_tests:
+          - unique:
+              config:
+                severity: warn
+      - name: review_score
+        data_tests: [not_null]
+
+  - name: fact_seller_lead
+    columns:
+      - name: mql_id
+        data_tests: [not_null, unique]
+
+  - name: mart_kpi_daily
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+
+  - name: mart_rfm
+    columns:
+      - name: customer_unique_id
+        data_tests: [not_null, unique]
+
+  - name: mart_state_potential
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [state, year]
+
+  - name: mart_delivery_satisfaction
+    columns:
+      - name: delay_bucket
+        data_tests: [not_null, unique]
+
+  - name: mart_funnel
