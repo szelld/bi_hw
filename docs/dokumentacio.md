@@ -2,7 +2,8 @@
 
 **Üzleti intelligencia nagyházi – Széll Dávid**
 Brazil e-kereskedelmi piactér (Olist) elemzése: szállítási teljesítmény, vásárlói elégedettség, regionális értékesítés.
-**Bemutató videó:** [a felvétel megtekintése (BME SharePoint)](https://bmeedu-my.sharepoint.com/:v:/r/personal/david_szell_edu_bme_hu/_layouts/15/stream.aspx?id=%2Fpersonal%2Fdavid_szell_edu_bme_hu%2FDocuments%2FFelv%C3%A9telek%2F%C3%89rtekezlet%20vele%20Sz%C3%A9ll%20D%C3%A1vid-20261209_195007-%C3%89rtekezletr%C5%91l%20k%C3%A9sz%C3%BClt%20felv%C3%A9tel.mp4&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D&share=cQpBWImMC4CVQ4ibEN5AKum7EgUDe_f5BFUH_S_QQbZzkqmx0w)
+**Bemutató videó:** [a felvétel megtekintése (BME SharePoint)](https://bmeedu-my.sharepoint.com/:v:/r/personal/david_szell_edu_bme_hu/_layouts/15/stream.aspx?id=%2Fpersonal%2Fdavid_szell_edu_bme_hu%2FDocuments%2FFelv%C3%A9telek%2F%C3%89rtekezlet%20vele%20Sz%C3%A9ll%20D%C3%A1vid-20261209_195007-%C3%89rtekezletr%C5%91l%20k%C3%A9sz%C3%BClt%20felv%C3%A9tel.mp4&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D&share=cQpBWImMC4CVQ4ibEN5AKum7EgUDe_f5BFUH_S_QQbZzkqmx0w)  
+**Forráskód:** [github.com/szelld/bi_hw](https://github.com/szelld/bi_hw)
 
 ## 1. Cél és eredmény röviden
 
