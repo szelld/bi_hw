@@ -190,6 +190,7 @@ szövegre (Elasticsearch): kifejezésfelhők portugálul és magyarul, pontszám
 | Regressziós (5) | négy hónap KPI-jai egyeznek a Kaggle CSV-kből, a pipeline-tól függetlenül számolt értékekkel |
 | Teljesítmény | egy napi partíció mediánja 40 mp (cél: < 60 mp) |
 | Rendszerteszt | 7/7: minden szolgáltatás egészséges, 5 dashboard, 56 diagram lekérdezhető |
+| API smoke (8) | mind az öt forrás elérhető, és a teljes 2016–2018-as időszakra ad adatot |
 | Adatminőség | 78 dbt teszt a kész táblákon, több mint 500 GX-elvárás a beérkező adagokon |
 
 Az integrációs teszt valódi hibát is talált: a felülírt értékelések elavult dokumentumként az indexben maradtak;
